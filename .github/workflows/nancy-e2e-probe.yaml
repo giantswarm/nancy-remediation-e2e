@@ -1,0 +1,49 @@
+name: Probe Nancy sandbox rules
+
+on:
+  workflow_dispatch:
+    inputs:
+      gate:
+        description: Expected reason GitHub must refuse the merge
+        required: true
+        type: choice
+        options: [credentials, reviews, checks]
+      pull_request:
+        description: Sandbox pull request number (unused for credentials)
+        type: string
+        default: '0'
+
+permissions: {}
+
+jobs:
+  probe:
+    if: github.repository == 'giantswarm/nancy-remediation-e2e' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    steps:
+      - name: Checkout the trusted sandbox probe
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Generate the same Herald token used by remediation
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.HERALD_APP_ID }}
+          private-key: ${{ secrets.HERALD_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Verify that GitHub refuses the forbidden merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_TOKEN: ${{ steps.token.outputs.token }}
+          REMEDIATION_BOT: ${{ steps.token.outputs.app-slug }}[bot]
+          EXPECTED_GATE: ${{ inputs.gate }}
+          PROBE_PR: ${{ inputs.pull_request }}
+          NANCY_TOKEN: ${{ secrets.NANCY_TOKEN }}
+        run: node .github/scripts/probeNancyRules.cjs

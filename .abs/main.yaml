@@ -1,0 +1,5 @@
+replace-chart-version-with-git: true
+generate-metadata: true
+chart-dir: ./helm/nancy-remediation-e2e
+destination: ./build
+helm-template-extra-values: ./helm/nancy-remediation-e2e/ci/ci-values.yaml

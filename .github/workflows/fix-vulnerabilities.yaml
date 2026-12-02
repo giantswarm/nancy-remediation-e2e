@@ -1,0 +1,138 @@
+name: Fix vulnerabilities
+
+on:
+  workflow_call:
+    inputs:
+      branch:
+        description: Branch on which to fix vulnerabilities
+        required: true
+        type: string
+      log_level:
+        description: Log Level (info / error / debug)
+        default: "info"
+        type: string
+      guarded_merge:
+        description: Let the Nancy controller validate and merge the PR instead of native auto-merge
+        default: false
+        type: boolean
+    secrets:
+      HERALD_APP_ID:
+        description: Client ID for create-github-app-token
+        required: true
+      HERALD_APP_KEY:
+        description: Private key for create-github-app-token
+        required: true
+      NANCY_TOKEN:
+        description: Nancy token used to access the OSS Index database
+        required: true
+      NANCY_USER:
+        description: Nancy user used to access the OSS Index database
+        required: false
+
+permissions: {}
+
+jobs:
+  gather_facts:
+    name: Gather facts
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      branch: ${{ steps.gather_facts.outputs.branch }}
+      skip: ${{ steps.gather_facts.outputs.skip }}
+      sha: ${{ steps.gather_facts.outputs.sha }}
+    steps:
+      - name: Normalize the target branch
+        id: target
+        env:
+          HEAD_REF: ${{ inputs.branch || github.ref }}
+        run: |
+          branch="${HEAD_REF#refs/heads/}"
+          git check-ref-format --branch "$branch"
+          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.target.outputs.branch == github.ref_name && github.sha || steps.target.outputs.branch }}
+          persist-credentials: false
+      - name: Gather facts
+        id: gather_facts
+        env:
+          BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [[ ! -e go.mod ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "There is no root go.mod, skipping"
+          fi
+
+  run_nancy_fixer:
+    name: Fix vulnerabilities with nancy-fixer
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    needs:
+      - gather_facts
+    if: ${{ needs.gather_facts.outputs.skip != 'true' }}
+    concurrency:
+      group: nancy-fixer-${{ needs.gather_facts.outputs.branch }}
+      cancel-in-progress: false
+    steps:
+      - name: Generate a token
+        id: generate_token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.HERALD_APP_ID }}
+          private-key: ${{ secrets.HERALD_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.generate_token.outputs.token }}
+          persist-credentials: false
+          ref: ${{ needs.gather_facts.outputs.sha }}
+
+      - name: Checkout trusted publishing code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: giantswarm/nancy-remediation-e2e
+          ref: main
+          path: .nancy-automation
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Keep automation outside the project
+        run: |
+          mv .nancy-automation/.github/scripts "$RUNNER_TEMP/nancy-automation"
+          rm -rf .nancy-automation
+
+      - name: Check for an existing remediation PR
+        id: existing
+        env:
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          BASE: ${{ needs.gather_facts.outputs.branch }}
+        run: |
+          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "remediate-vulnerabilities-${BASE}" --state open --json number --jq length)
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
+
+      - name: Run nancy-fixer fix
+        if: steps.existing.outputs.count == '0'
+        uses: docker://gsoci.azurecr.io/giantswarm/nancy-fixer:0.12.2
+        timeout-minutes: 20
+        env:
+          OSSI_USERNAME: ${{ secrets.NANCY_USER }}
+          OSSI_TOKEN: ${{ secrets.NANCY_TOKEN }}
+          GUIDE_TOKEN: ${{ secrets.NANCY_TOKEN }}
+          LOG_LEVEL: ${{ inputs.log_level || 'info' }}
+
+      - name: Publish the signed remediation commit and PR
+        if: steps.existing.outputs.count == '0'
+        env:
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          FIXER_BASE: ${{ needs.gather_facts.outputs.branch }}
+          FIXER_BASE_SHA: ${{ needs.gather_facts.outputs.sha }}
+          GUARDED_MERGE: ${{ inputs.guarded_merge }}
+        run: node "$RUNNER_TEMP/nancy-automation/publishNancy.cjs"
