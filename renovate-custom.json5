@@ -1,2 +1,4 @@
-// Repo-owned Renovate overrides. Edit this file; devctl preserves it.
-{}
+// This disposable fixture must be repaired only by the Nancy workflow.
+{
+  enabled: false,
+}

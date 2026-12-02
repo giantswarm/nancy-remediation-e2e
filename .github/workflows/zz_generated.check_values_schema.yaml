@@ -12,6 +12,7 @@ on:
     branches:
       - master
       - main
+      - nancy-e2e
   merge_group: {}
 
 permissions: {}

@@ -6,7 +6,7 @@ const { checksGreen } = require('./mergeNancy.cjs');
 async function main() {
   const repository = process.env.GITHUB_REPOSITORY;
   assert.equal(repository, 'giantswarm/nancy-remediation-e2e');
-  assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
+  assert.equal(process.env.GITHUB_REF, 'refs/heads/nancy-e2e');
   assert.equal(process.env.REMEDIATION_BOT, 'heraldbot[bot]');
   assert.ok(process.env.NANCY_TOKEN, 'Nancy organization secret must be available');
   const gate = process.env.EXPECTED_GATE;
@@ -24,7 +24,7 @@ async function main() {
   const pr = await github(`${root}/pulls/${number}`);
   assert.equal(pr.state, 'open');
   assert.equal(pr.draft, false);
-  assert.equal(pr.base.ref, 'main');
+  assert.equal(pr.base.ref, 'nancy-e2e');
   const sha = pr.head.sha;
   const reviews = await allPages(github, `${root}/pulls/${number}/reviews`);
   assert.equal(reviews.filter(review => review.state === 'APPROVED').length, 0);

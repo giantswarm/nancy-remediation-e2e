@@ -56,3 +56,17 @@ required-check ruleset's bypass actors.
 
 Archive the repository after recording the evidence. Do not copy its
 intentionally vulnerable fixture or its test-only rules probe into production.
+
+## Repeated experiment
+
+Renovate independently merged its own dependency repair into the original main
+branch during the GitHub outage. The repeated experiment uses `nancy-e2e` as
+the default branch, seeded from the original vulnerable bootstrap. Renovate
+is disabled in this disposable baseline so it cannot change the dependency
+under test. Original branches and pull requests retain the first experiment.
+
+The active rulesets follow the default branch and retain their required
+checks, source bindings and review requirements. Sandbox-only workflow
+checkout refs, the manual probe and the schema-check branch filter point to
+`nancy-e2e`. Production controller, publisher and merge-guard scripts remain
+unchanged. All nine required checks still run on remediation pull requests.

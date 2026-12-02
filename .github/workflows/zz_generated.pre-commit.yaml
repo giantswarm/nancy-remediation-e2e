@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - main
+      - nancy-e2e
       - master
 
 permissions: {}
