@@ -17,7 +17,7 @@ permissions: {}
 
 jobs:
   probe:
-    if: github.repository == 'giantswarm/nancy-remediation-e2e' && github.ref == 'refs/heads/nancy-existing-orb-v2'
+    if: github.repository == 'giantswarm/nancy-remediation-e2e' && github.ref == 'refs/heads/nancy-events-fixer-v2'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

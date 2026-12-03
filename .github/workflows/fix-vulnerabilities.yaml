@@ -99,7 +99,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: giantswarm/nancy-remediation-e2e
-          ref: nancy-existing-orb-v2
+          ref: nancy-events-fixer-v2
           path: .nancy-automation
           persist-credentials: false
           sparse-checkout: .github/scripts
@@ -136,3 +136,6 @@ jobs:
           FIXER_BASE_SHA: ${{ needs.gather_facts.outputs.sha }}
           GUARDED_MERGE: ${{ inputs.guarded_merge }}
         run: node "$RUNNER_TEMP/nancy-automation/publishNancy.cjs"
+      - name: Hold fixer completion after publishing for ordering test
+        if: steps.existing.outputs.count == '0'
+        run: sleep 360
