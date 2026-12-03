@@ -8,6 +8,8 @@
 name: Fix Go vulnerabilities
 
 on:
+  repository_dispatch:
+    types: [nancy-remediation]
   schedule:
     - cron: '0 21 * * 3'
   workflow_dispatch:
