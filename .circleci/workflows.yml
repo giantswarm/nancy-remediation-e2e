@@ -85,6 +85,13 @@ workflows:
             only: /^v.*/
     - architect/go-build:
         name: go-build
+        post-steps:
+        - run:
+            name: Hold successful Go job for completion-order test
+            command: |
+              case "$CIRCLE_BRANCH" in
+                remediate-vulnerabilities-*) sleep 300 ;;
+              esac
         binary: nancy-remediation-e2e
         context: architect
         # Run unit tests through `make test` rather than the orb's hardcoded

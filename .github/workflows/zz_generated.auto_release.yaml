@@ -44,7 +44,7 @@ name: Auto-release
 on:
   push:
     branches:
-      - main
+      - nancy-events-circleci-last
       # Maintenance / backport branches, matched whole: a branch that only
       # starts like one (a pull-request branch off release-v3.x) must not
       # cut a release from unreviewed commits.
