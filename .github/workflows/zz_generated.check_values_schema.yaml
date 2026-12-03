@@ -12,7 +12,7 @@ on:
     branches:
       - master
       - main
-      - nancy-ignore-only
+      - nancy-existing-orb-v2
   merge_group: {}
 
 permissions: {}
