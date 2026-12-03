@@ -14,7 +14,7 @@ on:
     inputs:
       branch:
         description: Branch on which to fix vulnerabilities
-        default: nancy-ignore-only
+        default: nancy-existing-orb
         required: true
         type: string
       log_level:
