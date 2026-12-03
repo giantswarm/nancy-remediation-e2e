@@ -12,7 +12,7 @@ on:
   push:
     branches:
       - main
-      - nancy-e2e
+      - test/nancy-compatibility
       - master
 
 permissions: {}

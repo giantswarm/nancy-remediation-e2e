@@ -9,12 +9,12 @@ name: Fix Go vulnerabilities
 
 on:
   schedule:
-    - cron: '0 21 * * 3'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       branch:
         description: Branch on which to fix vulnerabilities
-        default: nancy-e2e
+        default: test/nancy-compatibility
         required: true
         type: string
       log_level:
@@ -32,7 +32,6 @@ jobs:
     with:
       branch: ${{ inputs.branch || github.ref }}
       log_level: ${{ inputs.log_level || 'info' }}
-      guarded_merge: true
     secrets:
       HERALD_APP_ID: ${{ secrets.HERALD_APP_ID }}
       HERALD_APP_KEY: ${{ secrets.HERALD_APP_KEY }}
