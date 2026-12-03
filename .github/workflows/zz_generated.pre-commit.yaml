@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      statuses: read
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +87,24 @@ jobs:
       - name: Exercise completion ordering after real pre-commit hooks
         if: startsWith(github.head_ref, 'remediate-vulnerabilities-')
         env:
-          RUN_ATTEMPT: ${{ github.run_attempt }}
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          sleep 300
+          python3 - <<'PYCODE'
+          import json, os, time, urllib.request
+          repo = os.environ['GITHUB_REPOSITORY']
+          sha = os.environ['PR_HEAD']
+          required = {'ci/circleci: ' + name for name in ['go-build', 'pin-version', 'build-chart', 'execute-chart-tests', 'push-chart', 'push-to-registries']}
+          for attempt in range(90):
+              request = urllib.request.Request(f'https://api.github.com/repos/{repo}/commits/{sha}/status', headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN']})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  statuses = json.load(response)['statuses']
+              success = {s['context'] for s in statuses if s['state'] == 'success'}
+              if required <= success:
+                  print('All required CircleCI statuses succeeded; keeping Actions pending for 30 seconds', flush=True)
+                  time.sleep(30)
+                  break
+              time.sleep(10)
+          else:
+              raise SystemExit('CircleCI did not finish within the test deadline')
+          PYCODE
