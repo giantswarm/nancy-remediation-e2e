@@ -8,13 +8,15 @@
 name: Fix Go vulnerabilities
 
 on:
+  repository_dispatch:
+    types: [nancy-remediation]
   schedule:
     - cron: '0 21 * * 3'
   workflow_dispatch:
     inputs:
       branch:
         description: Branch on which to fix vulnerabilities
-        default: nancy-existing-orb-v2
+        default: nancy-events-fixer-v3
         required: true
         type: string
       log_level:

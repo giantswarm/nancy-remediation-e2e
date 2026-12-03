@@ -23,7 +23,7 @@ on:
   pull_request:
     branches:
       - master
-      - main
+      - nancy-events-fixer-v3
     paths:
       - 'README.md'
   schedule:

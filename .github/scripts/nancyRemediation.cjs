@@ -93,7 +93,7 @@ async function scanEvidence(event, repository, deps) {
 }
 
 async function dispatch(event, repository, deps) {
-  const { github, now = Date.now } = deps;
+  const { github, dispatchGithub = github, now = Date.now } = deps;
   // OAuth integrations post statuses as a human user. The CircleCI API, not
   // the GitHub sender's login, establishes the build's identity and result.
   if (event.state !== 'failure' || !/^ci\/circleci: go-/.test(event.context || '')
@@ -127,8 +127,10 @@ async function dispatch(event, repository, deps) {
   if (runs.some(run => run.status !== 'completed' || now() - Date.parse(run.created_at) < cooldownMs)) {
     return 'The fixer is already running or ran within the last 30 minutes';
   }
-  await github(`${root}/actions/workflows/${fixer}/dispatches`, {
-    method: 'POST', body: { ref: base, inputs: { branch: base } },
+  // repository_dispatch runs the opted-in caller on the default branch and
+  // needs only the Contents write permission Herald already uses to publish.
+  await dispatchGithub(`${root}/dispatches`, {
+    method: 'POST', body: { event_type: 'nancy-remediation' },
   });
   return `Dispatched the fixer on ${base}; it rescans that branch and opens no PR for findings confined to the failing PR`;
 }
@@ -183,6 +185,9 @@ async function main() {
   const repository = process.env.GITHUB_REPOSITORY;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '')) throw new Error('Invalid repository');
   const deps = clients({ githubToken: process.env.GH_TOKEN, circleToken: process.env.CIRCLECI_TOKEN });
+  // An App-dispatched fixer emits workflow_run on completion. Dispatching with
+  // GITHUB_TOKEN suppresses that downstream event and strands a fixer-last PR.
+  deps.dispatchGithub = clients({ githubToken: process.env.DISPATCH_TOKEN }).github;
   const result = await dispatch(event, repository, deps);
   console.log(result);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${result}\n`);
