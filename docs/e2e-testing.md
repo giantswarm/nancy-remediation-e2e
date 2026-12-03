@@ -70,3 +70,18 @@ checks, source bindings and review requirements. Sandbox-only workflow
 checkout refs, the manual probe and the schema-check branch filter point to
 `nancy-e2e`. Production controller, publisher and merge-guard scripts remain
 unchanged. All nine required checks still run on remediation pull requests.
+
+## Unattended schedule trial
+
+This baseline uses `nancy-unattended-schedule` as the disposable repository default branch.
+Herald review-only bypass and automatic merging are enabled before the initial
+Nancy failure. After setup, the experiment only reads results: no manual fixer
+or controller dispatch, no approvals and no ruleset changes. The accepted merge
+run must have event `schedule`. The nine required checks remain unchanged.
+
+The existing required pre-commit job runs every normal hook, then a test-only
+read-only step waits for all six required CircleCI statuses and every active
+status-triggered controller run to finish, followed by 60 seconds without
+changes. This keeps the real required check pending while status handlers
+observe it, so the subsequent successful check must be picked up by the
+scheduled controller. No check result is synthesized or bypassed.

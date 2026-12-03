@@ -12,7 +12,7 @@ on:
   push:
     branches:
       - main
-      - nancy-e2e
+      - nancy-unattended-schedule
       - master
 
 permissions: {}
@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      statuses: read
+      actions: read
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,3 +85,11 @@ jobs:
         run: pre-commit run --show-diff-on-failure --color=always --all-files
         env:
           GOGC: "20"
+      - name: Hold this required check until CircleCI and its controller runs finish
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'remediate-vulnerabilities-')
+        timeout-minutes: 16
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NANCY_TEST_HEAD: ${{ github.event.pull_request.head.sha }}
+          NANCY_TEST_BASE: ${{ github.event.pull_request.base.ref }}
+        run: node .github/scripts/unattendedTiming.cjs

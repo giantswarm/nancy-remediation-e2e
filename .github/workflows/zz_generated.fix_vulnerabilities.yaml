@@ -14,7 +14,7 @@ on:
     inputs:
       branch:
         description: Branch on which to fix vulnerabilities
-        default: nancy-e2e
+        default: nancy-unattended-schedule
         required: true
         type: string
       log_level:
