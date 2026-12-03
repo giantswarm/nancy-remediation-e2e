@@ -11,8 +11,8 @@ on:
   merge_group:
   push:
     branches:
-      - main
-      - nancy-existing-orb-v2
+      - nancy-events-actions-last
+      - nancy-events-actions-last
       - master
 
 permissions: {}
@@ -83,3 +83,9 @@ jobs:
         run: pre-commit run --show-diff-on-failure --color=always --all-files
         env:
           GOGC: "20"
+      - name: Exercise completion ordering after real pre-commit hooks
+        if: startsWith(github.head_ref, 'remediate-vulnerabilities-')
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          sleep 300

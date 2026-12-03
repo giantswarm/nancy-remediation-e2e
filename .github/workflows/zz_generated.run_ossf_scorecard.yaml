@@ -20,7 +20,7 @@ on:
     - cron: '15 15 15 * *'
   push:
     branches:
-      - main
+      - nancy-events-actions-last
       - master
   workflow_dispatch: {}
 
