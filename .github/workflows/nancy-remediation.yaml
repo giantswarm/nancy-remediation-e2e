@@ -13,7 +13,7 @@ on:
 
 permissions: {}
 
-# Serialize status bursts and the merge fallback within each calling repository.
+# Serialize completion events within each calling repository.
 concurrency:
   group: nancy-remediation-controller
   queue: max
@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: giantswarm/nancy-remediation-e2e
-          ref: nancy-existing-orb-v2
+          ref: nancy-events-rerun
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Confirm Nancy findings and dispatch the base-branch fixer
@@ -44,13 +44,13 @@ jobs:
         run: node .github/scripts/nancyRemediation.cjs
 
   merge:
-    # Actions check_run events do not trigger another Actions workflow. The schedule
-    # catches checks finishing after CircleCI, missed statuses, and delayed runs.
+    # workflow_run covers Actions finishing last and the fixer's provenance
+    # becoming successful after its PR checks. No scheduled polling is needed.
     if: >-
-      vars.NANCY_E2E_MERGE_ENABLED == 'true' &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.action == 'completed') ||
       (github.event_name == 'status' && github.event.state == 'success') ||
-      (github.event_name == 'check_run' && github.event.action == 'completed'))
+      (github.event_name == 'check_run' && github.event.action == 'completed')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -64,21 +64,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: giantswarm/nancy-remediation-e2e
-          ref: nancy-existing-orb-v2
+          ref: nancy-events-rerun
           persist-credentials: false
           sparse-checkout: .github/scripts
-      - name: Generate the remediation App token
-        id: token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ secrets.HERALD_APP_ID }}
-          private-key: ${{ secrets.HERALD_APP_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
       - name: Validate and merge the checked remediation commit
         env:
           GH_TOKEN: ${{ github.token }}
-          MERGE_TOKEN: ${{ steps.token.outputs.token }}
           CIRCLECI_TOKEN: ${{ secrets.CIRCLECI_TOKEN }}
-          REMEDIATION_BOT: ${{ steps.token.outputs.app-slug }}[bot]
-        run: node .github/scripts/mergeNancy.cjs
+          REMEDIATION_BOT: heraldbot[bot]
+        run: node .github/scripts/nancyEventProbe.cjs
