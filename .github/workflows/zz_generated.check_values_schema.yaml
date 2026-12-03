@@ -12,7 +12,7 @@ on:
     branches:
       - master
       - main
-      - nancy-e2e
+      - nancy-unattended-status
   merge_group: {}
 
 permissions: {}

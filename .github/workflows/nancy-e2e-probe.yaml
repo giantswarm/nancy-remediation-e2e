@@ -17,7 +17,7 @@ permissions: {}
 
 jobs:
   probe:
-    if: github.repository == 'giantswarm/nancy-remediation-e2e' && github.ref == 'refs/heads/nancy-e2e'
+    if: github.repository == 'giantswarm/nancy-remediation-e2e' && github.ref == 'refs/heads/nancy-unattended-status'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
