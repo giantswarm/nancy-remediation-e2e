@@ -11,8 +11,7 @@ on:
   pull_request:
     branches:
       - master
-      - main
-      - nancy-existing-orb-v2
+      - nancy-events-fixer-last
   merge_group: {}
 
 permissions: {}

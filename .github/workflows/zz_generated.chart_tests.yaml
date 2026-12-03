@@ -11,7 +11,7 @@ on:
   pull_request:
     branches:
       - master
-      - main
+      - nancy-events-fixer-last
   merge_group: {}
 
 permissions: {}

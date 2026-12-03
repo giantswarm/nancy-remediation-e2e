@@ -11,8 +11,8 @@ on:
   merge_group:
   push:
     branches:
-      - main
-      - nancy-existing-orb-v2
+      - nancy-events-fixer-last
+      - nancy-events-fixer-last
       - master
 
 permissions: {}
